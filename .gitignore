@@ -16,6 +16,9 @@ package.json
 package-lock.json
 README.md
 
+# Local MCP servers (machine-specific paths)
+.mcp.json
+
 # Environment files
 .env
 .env.*
