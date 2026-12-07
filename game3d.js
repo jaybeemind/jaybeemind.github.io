@@ -270,7 +270,7 @@
           x = ISLAND.cx + ((x - ISLAND.cx) * 0.985) / q
           z = ISLAND.cz + ((z - ISLAND.cz) * 0.985) / q
         }
-        nodes[j].push({ p: [x, inside ? (rand() - 0.5) * 0.08 : -0.04, z], inside })
+        nodes[j].push({ p: [x, inside ? -rand() * 0.1 : -0.1, z], inside })
       }
     }
     for (let j = 0; j < rows; j++) {
@@ -289,7 +289,7 @@
       }
     }
     // Underside: a rough cone of rock, dirt at the lip.
-    let prev = Array.from({ length: N }, (_, i) => at(1, (i / N) * TAU, 0))
+    let prev = Array.from({ length: N }, (_, i) => at(1, (i / N) * TAU, -0.1))
     under.forEach(([f, y], k) => {
       const ring = Array.from({ length: N }, (_, i) => {
         const a = (i / N) * TAU
@@ -340,12 +340,12 @@
       }
       const oa = off(xa), ob = off(xb)
       const P = (xq, zq, o, w, y) => [xq + o[0] * w, y, zq + o[1] * w]
-      g.quad(P(xa, za, oa, -W, 0.03), P(xb, zb, ob, -W, 0.03), P(xb, zb, ob, W, 0.03), P(xa, za, oa, W, 0.03), C.road)
+      g.quad(P(xa, za, oa, -W, 0.06), P(xb, zb, ob, -W, 0.06), P(xb, zb, ob, W, 0.06), P(xa, za, oa, W, 0.06), C.road)
       for (const s of [-1, 1]) {
-        g.quad(P(xa, za, oa, s * W, 0.035), P(xb, zb, ob, s * W, 0.035), P(xb, zb, ob, s * (W + 0.16), 0.035), P(xa, za, oa, s * (W + 0.16), 0.035), C.roadEdge)
+        g.quad(P(xa, za, oa, s * W, 0.065), P(xb, zb, ob, s * W, 0.065), P(xb, zb, ob, s * (W + 0.16), 0.065), P(xa, za, oa, s * (W + 0.16), 0.065), C.roadEdge)
       }
       if (n % 4 < 2) {
-        g.quad(P(xa, za, oa, -0.06, 0.04), P(xb, zb, ob, -0.06, 0.04), P(xb, zb, ob, 0.06, 0.04), P(xa, za, oa, 0.06, 0.04), C.dash)
+        g.quad(P(xa, za, oa, -0.06, 0.075), P(xb, zb, ob, -0.06, 0.075), P(xb, zb, ob, 0.06, 0.075), P(xa, za, oa, 0.06, 0.075), C.dash)
       }
     }
   }
@@ -997,6 +997,121 @@ void main() {
       }
     }
 
+    // ---- After the launch: keep exploring, or start over ----
+    const endPanel = document.createElement("div")
+    endPanel.className = "game-end"
+    endPanel.hidden = true
+    endPanel.setAttribute("role", "group")
+    endPanel.setAttribute("aria-label", "Shipped")
+    endPanel.innerHTML =
+      '<p class="game-end-kicker">✓ Shipped</p>' +
+      '<p class="game-end-title">Thanks for walking the career.</p>' +
+      '<p class="game-end-note"></p>' +
+      '<div class="game-end-actions">' +
+      '<button type="button" class="game-end-btn" data-act="explore">Keep exploring</button>' +
+      '<button type="button" class="game-end-btn ghost" data-act="restart">Start over</button>' +
+      "</div>"
+    scene.appendChild(endPanel)
+
+    function showEnd() {
+      const missing = gears.length - state.gears
+      endPanel.querySelector(".game-end-note").textContent =
+        `All ${n} roles logged, ${state.gears} of ${gears.length} gears found.` +
+        (missing ? ` ${missing === 1 ? "One is" : `${missing} are`} still out there.` : "")
+      if (toastEl) toastEl.remove()
+      endPanel.hidden = false
+      endPanel.querySelector("button").focus({ preventScroll: true })
+    }
+    function hideEnd() {
+      endPanel.hidden = true
+      scene.focus({ preventScroll: true })
+    }
+    // The rocket is back on the pad: step off and on again to fly it once more.
+    function explore() {
+      state.launch = null
+      state.sparks = []
+      hideEnd()
+    }
+    function restart() {
+      stations.forEach((s) => {
+        s.visited = false
+        s.tag.classList.remove("visited", "active")
+      })
+      gears.forEach((g) => {
+        g.got = false
+        g.t = 0
+      })
+      Object.assign(me, { x: START_X, z: road(START_X), y: 0, vy: 0, vx: 0, vz: 0, yaw: PI / 2, phase: 0, move: 0 })
+      Object.assign(state, {
+        active: -1,
+        gears: 0,
+        complete: false,
+        target: null,
+        hold: 0,
+        launch: null,
+        sparks: [],
+        onPad: false,
+        intro: document.documentElement.classList.contains("motion-off") ? 1 : 0,
+      })
+      keys.clear()
+      if (hudEl) hudEl.classList.remove("complete")
+      padTag.classList.remove("ready")
+      if (toastEl) toastEl.remove()
+      setDetails(null)
+      updateHud()
+      hideEnd()
+    }
+    endPanel.addEventListener("click", (event) => {
+      const button = event.target.closest("button")
+      if (button) (button.dataset.act === "restart" ? restart : explore)()
+    })
+
+    // ---- Expand: the game and its details fill the screen ----
+    // Real full screen where the browser allows it (it also lifts the section out of the
+    // desk camera's projection); otherwise a fixed overlay, e.g. on iPhone.
+    const layout = scene.closest(".experience-layout") || scene
+    const expandBtn = document.createElement("button")
+    expandBtn.type = "button"
+    expandBtn.className = "game-expand"
+    scene.appendChild(expandBtn)
+    const ICON_EXPAND = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>'
+    const ICON_SHRINK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4"/></svg>'
+    const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement || null
+    let expanded = false
+    function setExpanded(on, first) {
+      expanded = on
+      layout.classList.toggle("is-expanded", on)
+      document.documentElement.classList.toggle("game-expanded", on && !fullEl())
+      expandBtn.innerHTML = (on ? ICON_SHRINK : ICON_EXPAND) + `<span>${on ? "Exit" : "Expand"}</span>`
+      expandBtn.setAttribute("aria-label", on ? "Exit full screen" : "Expand the game to full screen")
+      expandBtn.setAttribute("aria-pressed", String(on))
+      if (!first) resize()
+    }
+    setExpanded(false, true)
+    expandBtn.addEventListener("click", () => {
+      if (expanded) {
+        if (fullEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+        else setExpanded(false)
+      } else {
+        const ask = layout.requestFullscreen || layout.webkitRequestFullscreen
+        if (ask) Promise.resolve(ask.call(layout)).catch(() => setExpanded(true))
+        else setExpanded(true)
+      }
+      scene.focus({ preventScroll: true })
+    })
+    const onFullChange = () => {
+      if (fullEl() === layout) setExpanded(true)
+      else if (expanded && !document.documentElement.classList.contains("game-expanded")) setExpanded(false)
+    }
+    document.addEventListener("fullscreenchange", onFullChange)
+    document.addEventListener("webkitfullscreenchange", onFullChange)
+    // While expanded, the wheel and drags belong to the game, not the page behind it.
+    ;["wheel", "touchmove"].forEach((type) =>
+      layout.addEventListener(type, (event) => {
+        if (expanded) event.stopPropagation()
+      }, { passive: true }),
+    )
+
     function update(dt) {
       state.time += dt
       if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / 2.4)
@@ -1098,18 +1213,18 @@ void main() {
       })
 
       // The launch pad.
+      // Only stepping onto it counts, so standing there after a launch does not fire another.
       const onPad = Math.hypot(me.x - PAD.x, me.z - PAD.z) < 2.9
-      if (onPad && !state.launch) {
+      if (onPad && !state.onPad && !state.launch) {
         if (state.complete) {
           state.launch = { t: 0, y: 0, v: 0 }
           toast("3, 2, 1...")
-        } else if (!state.padWarned) {
+        } else {
           const left = stations.filter((s) => !s.visited).length
           toast(`Visit every station first: ${left} to go.`)
-          state.padWarned = true
         }
       }
-      if (!onPad) state.padWarned = false
+      state.onPad = onPad
       const L = state.launch
       if (L) {
         L.t += dt
@@ -1130,9 +1245,9 @@ void main() {
             }
           }
         }
-        if (L.t > 3 && !L.said) {
+        if (L.t > 3.2 && !L.said) {
           L.said = true
-          toast("✓ Shipped! Thanks for walking the career.")
+          showEnd()
         }
       }
       state.sparks = state.sparks.filter((p) => {
@@ -1211,7 +1326,7 @@ void main() {
     function render() {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      cam.proj = perspective(cam.fov, cam.aspect, 0.3, 160)
+      cam.proj = perspective(cam.fov, cam.aspect, 0.5, 160)
       cam.view = lookAt(cam.eye, cam.at)
       cam.vp = mul(cam.proj, cam.view)
       gl.uniformMatrix4fv(U.uProj, false, cam.proj)
@@ -1227,7 +1342,7 @@ void main() {
         const here = i === state.active
         const tint = here ? TINT.here : s.visited ? TINT.done : TINT.idle.map((v) => v * pulse)
         draw(meshes.beacon, chain(T(...s.beacon), S(here ? 1.25 : 1)), tint)
-        draw(meshes.ring, chain(T(s.door[0], 0.06, s.door[1]), S(here ? 1.15 : 1)), tint)
+        draw(meshes.ring, chain(T(s.door[0], 0.09, s.door[1]), S(here ? 1.15 : 1)), tint)
       })
 
       const ready = state.complete
@@ -1272,9 +1387,9 @@ void main() {
       // Soft things last: shadows and halos, blended without writing depth.
       gl.depthMask(false)
       const sh = 0.55 * (1 - Math.min(me.y / 3, 0.6))
-      draw(meshes.shadow, chain(T(me.x, 0.07, me.z), S(sh)), [0, 0, 0], 0.32)
+      draw(meshes.shadow, chain(T(me.x, 0.1, me.z), S(sh)), [0, 0, 0], 0.32)
       gears.forEach((g) => {
-        if (!g.got) draw(meshes.shadow, chain(T(g.x, 0.07, g.z), S(0.35)), [0, 0, 0], 0.22)
+        if (!g.got) draw(meshes.shadow, chain(T(g.x, 0.1, g.z), S(0.35)), [0, 0, 0], 0.22)
       })
       stations.forEach((s, i) => {
         const here = i === state.active
@@ -1343,6 +1458,12 @@ void main() {
     const KEYMAP = { w: "up", arrowup: "up", s: "down", arrowdown: "down", a: "left", arrowleft: "left", d: "right", arrowright: "right" }
     // Capture phase, so the page's own scroll keys (the desk camera) see the key as handled.
     function onKey(event, down) {
+      // Escape closes the overlay form of expand (real full screen handles its own).
+      if (down && event.key === "Escape" && expanded && !fullEl()) {
+        event.preventDefault()
+        setExpanded(false)
+        return
+      }
       if (document.activeElement !== scene || event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.key.toLowerCase()
       if (key === " " || key === "spacebar") {
@@ -1460,6 +1581,9 @@ void main() {
       gears: state.gears,
       complete: state.complete,
       launch: state.launch ? state.launch.t : null,
+      ended: !endPanel.hidden,
+      expanded,
+      fullScreen: !!fullEl(),
       stations: stations.map((s) => ({ door: s.door, x: s.x })),
       gearSpots: gears.map((g) => [g.x, g.y, g.z, g.got]),
       pad: [PAD.x, PAD.z],

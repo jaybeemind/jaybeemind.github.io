@@ -380,7 +380,7 @@
   const gameView = qs("#experience-game")
   const gameStatus = qs("#game-status")
   const experienceSection = qs("#experience")
-  const GAME_SRC = "game3d.js?v=20261208"
+  const GAME_SRC = "game3d.js?v=20261209"
 
   let gameScript = null
   function loadGame() {
