@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <meta
+      name="description"
+      content="Case study: MnstryHub, a free church management app for iOS, Android, and the web, designed and built solo by John Berlyn Isip. Per-church encryption, row-level security, and three architectures to get there."
+    />
+    <title>MnstryHub case study | John Berlyn Isip (jaybeemind)</title>
+    <link rel="canonical" href="https://jaybeemind.github.io/mnstryhub/" />
+    <meta name="author" content="John Berlyn Isip" />
+
+    <!-- Social preview -->
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="jaybeemind" />
+    <meta property="og:url" content="https://jaybeemind.github.io/mnstryhub/" />
+    <meta property="og:title" content="MnstryHub case study | John Berlyn Isip" />
+    <meta
+      property="og:description"
+      content="A free church management app, built solo. How one server keeps many churches' data apart, and why the architecture changed three times."
+    />
+    <meta property="og:image" content="https://jaybeemind.github.io/img/mnstryhub/og-image.jpg?v=20261207" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MnstryHub: the free and secure church management app." />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <meta name="theme-color" content="#0a0e15" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Fira+Code:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Shares the site's stylesheet. This page is static: no script, and the
+         screenshots are plain links to the full-size image. -->
+    <link rel="stylesheet" href="../styles.css?v=20261207" />
+  </head>
+
+  <body class="cs-page" data-accent="amber">
+ <a href="#main" class="skip-link">Skip to main content</a>
+ <div class="backdrop" aria-hidden="true"></div>
+
+ <header class="nav-header scrolled"><nav class="nav-container" aria-label="Main navigation">
+  <a href="../" class="nav-logo" aria-label="JB Isip, home"><span class="logo-mark">JB</span><span class="logo-surname">/ ISIP</span></a>
+  <ul class="cs-nav-links"><li><a class="nav-link" href="../#mnstryhub"><span aria-hidden="true">←</span> All work</a></li><li><a class="nav-link nav-link-cta" href="../#contact">Let’s talk <span aria-hidden="true">↗</span></a></li></ul>
+ </nav></header>
+
+ <main id="main" tabindex="-1">
+
+ <section class="cs-hero section" data-accent="amber"><div class="section-container">
+  <div class="cs-hero-grid">
+   <div>
+    <p class="eyebrow"><span class="eyebrow-node"></span>Case study · Independent project</p>
+    <h1 class="cs-title"><img class="cs-icon" src="../img/mnstryhub/icon.webp" alt="" width="160" height="160">MnstryHub</h1>
+    <p class="cs-lede">A free, secure church management app for iOS, Android, and the web. One server hosts many churches and keeps each one’s data apart.</p>
+    <div class="feature-cta"><a class="btn btn-primary" href="https://mnstryhub.com/" target="_blank" rel="noopener noreferrer">Visit mnstryhub.com <span aria-hidden="true">↗</span></a><a class="btn btn-ghost cs-btn" href="https://mnstryhub.com/guide" target="_blank" rel="noopener noreferrer">User guide <span aria-hidden="true">↗</span></a></div>
+   </div>
+   <figure class="cs-hero-shot"><img src="../img/mnstryhub/og-image.webp" alt="MnstryHub social card: the free and secure church management app. People, attendance, giving, ministries and events in one place." width="1200" height="630" fetchpriority="high"></figure>
+  </div>
+  <dl class="cs-facts">
+   <div><dt>Role</dt><dd>Solo: design, development, security model, deployment, store submission</dd></div>
+   <div><dt>Timeline</dt><dd>Oct - Dec 2026, about 200 commits</dd></div>
+   <div><dt>Status</dt><dd>Web live. Android in Google Play internal testing. iOS not released yet.</dd></div>
+   <div><dt>Source</dt><dd>Private repository</dd></div>
+  </dl>
+ </div></section>
+
+ <section class="cs-section section" id="problem" data-accent="amber"><div class="section-container cs-narrow">
+  <p class="eyebrow"><span class="eyebrow-node"></span>01 / The problem</p>
+  <h2>Sensitive records, kept in spreadsheets and group chats.</h2>
+  <div class="cs-prose">
+   <p>Small churches rarely have a tech budget. They manage their people, giving, and events in spreadsheets and group chats, and much of that data is sensitive: contact details, birthdays, family details, notes, and who gave what.</p>
+   <p>MnstryHub puts all of it in one free app, and treats keeping that data safe as the first requirement rather than a feature added later.</p>
+  </div>
+ </div></section>
+
+ <section class="cs-section section" id="role" data-accent="amber"><div class="section-container cs-narrow">
+  <p class="eyebrow"><span class="eyebrow-node"></span>02 / My role</p>
+  <h2>One person, the whole product.</h2>
+  <div class="cs-prose">
+   <p>I designed and built it on my own: the product and its screens, the app, the API, the database and its security model, deployment, and the store submission. As the operator (super admin), I set up churches and assign their admins. Each church’s admins approve their people and define the roles that control what each person can see or edit.</p>
+   <p>I built it with AI coding agents (Claude Code) working under an AGENTS.md that I wrote and maintain: the rules, conventions, and security requirements every change has to follow.</p>
+  </div>
+ </div></section>
+
+ <section class="cs-section section" id="architecture" data-accent="teal"><div class="section-container">
+  <div class="cs-split">
+   <div>
+    <p class="eyebrow"><span class="eyebrow-node"></span>03 / Architecture</p>
+    <h2>The app never talks to the database.</h2>
+    <div class="cs-prose">
+     <p>One Expo codebase runs on iOS, Android, and the web. Every request goes to an API on Vercel, which checks who is asking and what their role allows.</p>
+     <p>The API then connects to Postgres <em>as the signed-in person</em>, not as an all-powerful service account. Row-level security still applies, so if a handler has a bug, the database still refuses another church’s rows. Two independent walls, and either one alone keeps churches apart.</p>
+    </div>
+   </div>
+   <div class="system-map"><div class="map-heading"><span class="map-indicator" aria-hidden="true"></span>Request path<span class="map-mark" aria-hidden="true">↘</span></div><ol class="case-flow" aria-label="How a request reaches the data"><li><span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 5h18v14H3z M7 25h10 M12 19v6 M23 12h7v16h-7z"/></svg></span><div class="flow-copy"><span>Phone or browser</span><p>One Expo app for iOS, Android, and the web</p></div></li><li><span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M12 7a6 6 0 1 1-6 6 6 6 0 0 1 6-6 M17 17l10 10 M23 23l4-4 M20 20l3-3"/></svg></span><div class="flow-copy"><span>API on Vercel, holds the keys</span><p>Checks every request, encrypts sensitive fields</p></div></li><li><span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8c0-6 22-6 22 0s-22 6-22 0 M5 8v16c0 6 22 6 22 0V8 M5 16c0 6 22 6 22 0"/></svg></span><div class="flow-copy"><span>Supabase Postgres</span><p>Row-level security, ciphertext for sensitive fields</p></div></li></ol></div>
+  </div>
+
+  <dl class="cs-stack">
+   <div><dt>App</dt><dd>Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router (typed routes, React Compiler), NativeWind. A single-page app on the web.</dd></div>
+   <div><dt>API</dt><dd>Hono on Node, deployed as Vercel functions. Email over SMTP.</dd></div>
+   <div><dt>Data</dt><dd>Supabase: Postgres with row-level security, and Auth. 39 SQL migrations.</dd></div>
+   <div><dt>Crypto</dt><dd>@noble/curves and @noble/hashes, jose for JWTs, WebAuthn passkeys.</dd></div>
+   <div><dt>Editor</dt><dd>TipTap inside an Expo DOM component.</dd></div>
+   <div><dt>Testing</dt><dd>Jest, with PGlite for the database.</dd></div>
+  </dl>
+ </div></section>
+
+ <section class="cs-section section" id="security" data-accent="amber"><div class="section-container">
+  <p class="eyebrow"><span class="eyebrow-node"></span>04 / Security decisions</p>
+  <h2>Security first, and honest about its limits.</h2>
+
+  <h3 class="cs-subhead">Three architectures to get here</h3>
+  <ol class="cs-versions">
+   <li><span class="cs-version-tag">Version 1</span><h4>Offline, phone to phone</h4><p>A Flutter app with no server. Data lived on the phones and synced directly between them.</p></li>
+   <li class="is-dropped"><span class="cs-version-tag">Version 2 · Dropped</span><h4>End-to-end encrypted through a server</h4><p>Rebuilt in Expo. The server only carried ciphertext. But a church that lost its keys lost its data, and as the operator I couldn’t help them.</p></li>
+   <li class="is-current"><span class="cs-version-tag">Version 3 · Shipped</span><h4>Server-managed, per-church encryption</h4><p>The API holds a key for each church, so a church can no longer lock itself out of its own data. The cost is trust in whoever runs the server, which the project states openly.</p></li>
+  </ol>
+
+  <div class="cs-decisions">
+   <article>
+    <h3>Per-church keys, held by the API</h3>
+    <p>Contacts, birthdays, family, notes, and all of finance are encrypted with the church’s own key before they reach the database. The keys stay on the API side, so a leaked database or backup only holds ciphertext. Closing a church destroys its key.</p>
+   </article>
+   <article>
+    <h3>Giving needs a second step, every time</h3>
+    <p>On phones, Face ID or a fingerprint unlocks a device key that signs a one-time challenge from the server. On the web, it takes a fresh authenticator code. The database itself records every finance view, and the screen says so: “Views are recorded.” Screenshots and app-switcher previews are blocked while Giving is open.</p>
+   </article>
+   <article>
+    <h3>Sign-in and the web</h3>
+    <p>People sign in with an emailed code or a passkey, and admin actions need a second factor from an authenticator app. Web sessions live in HttpOnly, SameSite=Strict cookies under a strict Content Security Policy (<code>connect-src 'self'</code>). No third-party scripts, and no analytics or crash reporting that could carry personal data.</p>
+   </article>
+   <article class="cs-honest">
+    <h3>The honest limit</h3>
+    <p>The <a href="https://mnstryhub.com/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a> says it plainly: whoever runs a server can technically read what it stores. Instead of claiming end-to-end encryption, MnstryHub explains how it limits that: per-church keys, no routine production access, and access logs the church can see.</p>
+   </article>
+  </div>
+
+  <figure class="cs-phones cs-phones-3">
+   <a href="../img/mnstryhub/giving-lock.webp" class="case-shot-link"><img src="../img/mnstryhub/giving-lock.webp" alt="Giving is locked: enter the code your authenticator app shows now. Views are recorded." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/giving.webp" class="case-shot-link"><img src="../img/mnstryhub/giving.webp" alt="Giving summary with the notice that views are recorded and the finance committee can see who opened Giving and when, above the month's totals and fund budgets." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/activity.webp" class="case-shot-link"><img src="../img/mnstryhub/activity.webp" alt="Church activity log, where every entry is as it was written, including a finance_opened entry." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <figcaption>Giving locked, Giving open, and the activity log that records it · Demo church · Select to enlarge</figcaption>
+  </figure>
+ </div></section>
+
+ <section class="cs-section section" id="features" data-accent="blue"><div class="section-container">
+  <p class="eyebrow"><span class="eyebrow-node"></span>05 / Features</p>
+  <h2>What a church gets.</h2>
+  <ul class="cs-features">
+   <li><h3>People</h3><p>A directory imported from Excel or CSV. Members join with a join code, an email invite, or admin approval, then fill in their own details.</p></li>
+   <li><h3>Roles</h3><p>Each church’s admins define roles with per-module permissions that set what each person can see or edit.</p></li>
+   <li><h3>Ministries and events</h3><p>Members ask to join a ministry and its leaders approve. Events have kinds and repeating series, with attendance.</p></li>
+   <li><h3>Giving</h3><p>Funds, entries, and budgets. The ledger can’t be changed: a correction is a new entry.</p></li>
+   <li><h3>Sermons and studies</h3><p>A formatting editor, private teaching notes, and members’ own notes that stay on their device.</p></li>
+   <li><h3>Presenting</h3><p>On the web, a sermon outline becomes projector slides by rules, with no AI. A presenter window, a projector window, a slide editor, a slide finder, and a phone as the remote.</p></li>
+   <li><h3>Worship set lists</h3><p>Songs, lyrics, and YouTube links, attached to events.</p></li>
+   <li><h3>Bible</h3><p>A reader you can download for offline reading. References in notes, like “John 3:16” or “Juan 3:16”, open the verses.</p></li>
+   <li><h3>More than one church</h3><p>One account can belong to several churches, or visit others with read-only access.</p></li>
+   <li><h3>For admins</h3><p>Content reporting and moderation flags, a church activity log, a data export as a zip of CSV files, and self-service account deletion.</p></li>
+   <li><h3>For the operator</h3><p>A dashboard with every church’s counts, verifying new churches, and managing their admins. Never their records.</p></li>
+   <li><h3>Every screen size</h3><p>A phone app, a narrow browser, a centered column, and a desktop sidebar from 1024px. Light and dark themes.</p></li>
+  </ul>
+
+  <figure class="cs-phones cs-phones-4">
+   <a href="../img/mnstryhub/people.webp" class="case-shot-link"><img src="../img/mnstryhub/people.webp" alt="People directory with search, invite by email, import from a spreadsheet, and a list of members." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/roles.webp" class="case-shot-link"><img src="../img/mnstryhub/roles.webp" alt="Roles screen listing Treasurer, Secretary, Usher, Music leader, and Care team, each with the modules it can view or edit." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/sermon.webp" class="case-shot-link"><img src="../img/mnstryhub/sermon.webp" alt="A sermon outline, The Good Shepherd, with three points and a quoted verse." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/verse.webp" class="case-shot-link"><img src="../img/mnstryhub/verse.webp" alt="A Bible reference in a sermon opened as a sheet showing John 10:1-18, with a choice of translations." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/present.webp" class="case-shot-link"><img src="../img/mnstryhub/present.webp" alt="Presenter view for the sermon: slide 1 of 13, with a timer, slide editing, phone remote, and a projector window." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/set-list.webp" class="case-shot-link"><img src="../img/mnstryhub/set-list.webp" alt="A worship set list for the Sunday service showing song lyrics." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/churches.webp" class="case-shot-link"><img src="../img/mnstryhub/churches.webp" alt="Your churches: a member of one church, a visitor at another, and an invitation to visit a third." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <a href="../img/mnstryhub/home.webp" class="case-shot-link"><img src="../img/mnstryhub/home.webp" alt="Home screen with the next Sunday service and shortcuts to events, sermons, set lists, notes, the Bible, and ministries." width="780" height="1688" loading="lazy" decoding="async"></a>
+   <figcaption>Made-up demo church, not real people · Select to enlarge</figcaption>
+  </figure>
+ </div></section>
+
+ <section class="cs-section section" id="testing" data-accent="teal"><div class="section-container cs-narrow">
+  <p class="eyebrow"><span class="eyebrow-node"></span>06 / Testing and quality</p>
+  <h2>Tests that try to cross the wall.</h2>
+  <div class="cs-prose">
+   <p>About 1,500 Jest tests. Database tests run the real migrations in PGlite, Postgres compiled to WebAssembly, inside a worker thread, so row-level security is tested against the same SQL that ships.</p>
+   <p>Every endpoint has a cross-church test: someone from church A asking for church B’s data.</p>
+   <p>Backups run nightly and are encrypted, with a restore procedure that has been tested.</p>
+  </div>
+ </div></section>
+
+ <section class="cs-section section" id="learned" data-accent="blue"><div class="section-container cs-narrow">
+  <p class="eyebrow"><span class="eyebrow-node"></span>07 / What I learned, what’s next</p>
+  <h2>Decide who can recover the data first.</h2>
+  <div class="cs-prose">
+   <p>End-to-end encryption sounded like the safest choice, until it meant a small church could lose everything with one lost key and nobody could help. Keeping the keys on the server, and saying plainly what that means, served churches better than a stronger-sounding claim.</p>
+   <p>Two walls are worth the extra work. Because queries run as the signed-in person, one mistake in an API handler isn’t enough on its own to show a church someone else’s records.</p>
+   <p><strong>Next:</strong> the iOS release, a public release on Google Play, and more churches.</p>
+  </div>
+  <div class="feature-cta cs-end-cta"><a class="btn btn-primary" href="https://mnstryhub.com/" target="_blank" rel="noopener noreferrer">Visit mnstryhub.com <span aria-hidden="true">↗</span></a><a class="btn btn-ghost cs-btn" href="../#mnstryhub"><span aria-hidden="true">←</span> All work</a></div>
+ </div></section>
+
+ </main>
+
+ <footer class="footer"><div class="section-container footer-container"><p>&copy; 2026 John Berlyn Isip</p><a href="#main">Back to top ↑</a></div></footer>
+  </body>
+</html>
