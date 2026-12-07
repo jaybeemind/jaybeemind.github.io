@@ -2,7 +2,7 @@
    PORTFOLIO – script.js
    Vanilla JS: navigation, mobile menu, motion toggle, scroll
    reveals and scroll-linked transitions, screenshot viewer,
-   career timeline + optional side-scrolling career game
+   career timeline + loader for the optional 3D career walk (game3d.js)
    ============================================================ */
 
 ;(function () {
@@ -117,7 +117,7 @@
   // ============================================================
   //  CAREER HISTORY
   //  Single source of truth for both the readable timeline and
-  //  the optional side-scrolling game. Newest role first.
+  //  the optional 3D career walk (game3d.js). Newest role first.
   // ============================================================
   const experiences = [
     {
@@ -310,466 +310,6 @@
 
   enhanceTimeline()
 
-  // ---------------------- Experience: optional career game ----------------------
-  /**
-   * Builds and runs the side-scrolling career scene. Called lazily the first time
-   * the player opens it — the scene needs a measurable width, which it doesn't
-   * have while the container is still hidden.
-   */
-  function initCareerGame() {
-    const sceneEl = qs("#experience-scene")
-    const worldEl = qs("#experience-world")
-    const personEl = qs("#experience-person")
-    const detailsEl = qs("#experience-details")
-    const pointsEl = qs("#experience-points")
-    const stackEl = qs("#experience-stack")
-    const roleEl = qs(".experience-role", detailsEl || document)
-    const companyEl = qs(".experience-company", detailsEl || document)
-    const datesEl = qs(".experience-dates", detailsEl || document)
-    const moveLeftBtn = qs("#move-left")
-    const moveRightBtn = qs("#move-right")
-    const moveJumpBtn = qs("#move-jump")
-    const skylineEl = qs(".experience-skyline")
-    const hudEl = qs("#experience-hud")
-    const hudProgressEl = qs("#hud-progress")
-    const hudCoinsEl = qs("#hud-coins")
-
-    if (!(sceneEl && worldEl && personEl && detailsEl && pointsEl && stackEl && roleEl && companyEl && datesEl)) {
-      return
-    }
-
-    const layout = {
-      startX: 170,
-      spacing: 210,
-      width: 126,
-      baseHeight: 148,
-    }
-
-    const heights = [204, 178, 190, 170, 222, 158]
-    const keyState = { left: false, right: false }
-    const touchState = { left: false, right: false }
-    const world = {
-      sceneWidth: 0,
-      width: 0,
-      personX: 92,
-      personY: 0,
-      velocityY: 0,
-      facing: 1,
-      autoTarget: null,
-      cameraX: 0,
-      speed: 240,
-      gravity: 1500,
-      jumpImpulse: 560,
-      lastTime: 0,
-      activeIndex: -1,
-      buildingNodes: [],
-      items: [],
-      visited: new Set(),
-      completed: false,
-      tasks: 0,
-      taskBlocks: [],
-      gate: null,
-    }
-
-    let rafId = null
-
-    function renderExperienceWorld() {
-      const fragment = document.createDocumentFragment()
-
-      world.items = experiences.map((job, index) => {
-        const building = document.createElement("article")
-        const variant = index % 2 === 0 ? "variant-a" : "variant-b"
-        building.className = `experience-building ${variant}`
-
-        const label = document.createElement("div")
-        label.className = "building-label"
-
-        const sign = document.createElement("div")
-        sign.className = "building-sign"
-        sign.textContent = job.buildingLabel
-
-        const years = document.createElement("div")
-        years.className = "building-years"
-        years.textContent = job.dates
-
-        const x = layout.startX + index * layout.spacing
-        const height = heights[index % heights.length]
-        building.style.left = `${x}px`
-        building.style.width = `${layout.width}px`
-        building.style.height = `${height}px`
-
-        // Status lamp: idle until the station has been visited.
-        const lamp = document.createElement("span")
-        lamp.className = "building-lamp"
-
-        label.append(sign, years)
-        building.append(label, lamp)
-        building.title = `Walk to ${job.buildingLabel}`
-        building.addEventListener("click", () => {
-          walkTo(x + layout.width / 2 - 20)
-        })
-        fragment.appendChild(building)
-
-        return {
-          ...job,
-          x,
-          width: layout.width,
-          height,
-          center: x + layout.width / 2,
-          node: building,
-        }
-      })
-
-      // Decorative stacks of work packets waiting on the line between stations
-      const crates = [
-        { gapAfter: 2, height: 56 },
-        { gapAfter: 4, height: 28 },
-      ]
-      crates.forEach((crate) => {
-        const node = document.createElement("div")
-        node.className = "experience-crate"
-        node.style.left = `${layout.startX + crate.gapAfter * layout.spacing + layout.width + 22}px`
-        node.style.height = `${crate.height}px`
-        fragment.appendChild(node)
-      })
-
-      // Task blocks to jump into (world x of each block's center)
-      world.taskBlocks = [112, 548, 968].map((center) => {
-        const node = document.createElement("div")
-        node.className = "experience-taskblock"
-        node.textContent = "⚙"
-        node.style.left = `${center - 17}px`
-        fragment.appendChild(node)
-        return { center, node, used: false }
-      })
-
-      // Release gate past the last station marks the end of the line
-      const gate = document.createElement("div")
-      gate.className = "experience-gate"
-      gate.innerHTML = '<span class="gate-lamp"></span><span class="gate-banner">SHIP</span>'
-      gate.style.left = `${layout.startX + (experiences.length - 1) * layout.spacing + layout.width + 40}px`
-      fragment.appendChild(gate)
-      world.gate = gate
-
-      worldEl.innerHTML = ""
-      worldEl.appendChild(fragment)
-      world.buildingNodes = world.items.map((item) => item.node)
-    }
-
-    function setDetails(job) {
-      if (!job) {
-        roleEl.textContent = "Walk to a station"
-        companyEl.textContent = "Move close to any station to inspect the role, dates, responsibilities, and stack."
-        datesEl.textContent = "Latest roles are placed on the left."
-        fillList(pointsEl, "li", [
-          "Tip: hold the movement buttons on mobile for continuous walking.",
-          "Keyboard: ← / → or A / D to walk, W or Space to jump.",
-          "Tap any station to walk straight to it and log the role.",
-        ])
-        stackEl.textContent = ""
-        return
-      }
-
-      roleEl.textContent = job.role
-      companyEl.textContent = job.company
-      datesEl.textContent = job.dates
-      fillList(pointsEl, "li", job.points)
-      fillList(stackEl, "span", job.stack, "experience-chip")
-    }
-
-    function fillList(parent, tag, texts, className) {
-      parent.replaceChildren(
-        ...texts.map((text) => {
-          const node = document.createElement(tag)
-          if (className) node.className = className
-          node.textContent = text
-          return node
-        }),
-      )
-    }
-
-    function updateActiveBuilding() {
-      const threshold = 92
-      let closestIndex = -1
-      let closestDistance = Number.POSITIVE_INFINITY
-
-      world.items.forEach((item, index) => {
-        const distance = Math.abs(world.personX + 20 - item.center)
-        if (distance < closestDistance) {
-          closestDistance = distance
-          closestIndex = index
-        }
-      })
-
-      if (closestDistance <= threshold) {
-        if (world.activeIndex !== closestIndex) {
-          world.activeIndex = closestIndex
-          setDetails(world.items[closestIndex])
-          markVisited(closestIndex)
-        }
-      } else if (world.activeIndex !== -1) {
-        world.activeIndex = -1
-        setDetails(null)
-      }
-
-      world.buildingNodes.forEach((node, index) => {
-        node.classList.toggle("active", index === world.activeIndex)
-      })
-    }
-
-    function walkTo(targetX) {
-      world.autoTarget = Math.max(40, Math.min(world.width - 54, targetX))
-      sceneEl.focus({ preventScroll: true })
-    }
-
-    function markVisited(index) {
-      if (world.visited.has(index)) return
-      world.visited.add(index)
-
-      const badge = document.createElement("span")
-      badge.className = "building-flag"
-      badge.textContent = "✓"
-      world.items[index].node.classList.add("visited")
-      world.items[index].node.appendChild(badge)
-
-      updateHud()
-      if (world.visited.size === world.items.length) celebrate()
-    }
-
-    function updateHud() {
-      if (hudProgressEl) hudProgressEl.textContent = `ROLES ${world.visited.size}/${world.items.length}`
-      if (hudCoinsEl) hudCoinsEl.textContent = `TASKS ${world.tasks}`
-    }
-
-    function celebrate() {
-      if (world.completed) return
-      world.completed = true
-      if (hudEl) hudEl.classList.add("complete")
-      if (world.gate) world.gate.classList.add("open")
-
-      const toast = document.createElement("div")
-      toast.className = "experience-toast"
-      toast.textContent = "✓ All roles logged. Shipped!"
-      sceneEl.appendChild(toast)
-      window.setTimeout(() => toast.remove(), 4200)
-    }
-
-    function jump() {
-      if (world.personY > 0 || world.velocityY > 0) return
-      world.velocityY = world.jumpImpulse
-      // Check for a task block bump near the apex of the jump (t = impulse / gravity).
-      window.setTimeout(bumpNearbyBlock, 340)
-    }
-
-    function bumpNearbyBlock() {
-      if (rafId === null || world.personY <= 0) return
-      const headX = world.personX + 20
-      const block = world.taskBlocks.find((item) => Math.abs(item.center - headX) <= 28)
-      if (!block) return
-
-      block.node.classList.remove("bumped")
-      void block.node.offsetWidth // restart the bump animation
-      block.node.classList.add("bumped")
-
-      if (block.used) return
-      block.used = true
-      block.node.classList.add("used")
-      block.node.textContent = "✓"
-
-      const token = document.createElement("span")
-      token.className = "experience-token"
-      token.textContent = "+1"
-      token.style.left = `${block.center - 14}px`
-      worldEl.appendChild(token)
-      window.setTimeout(() => token.remove(), 700)
-
-      world.tasks += 1
-      updateHud()
-    }
-
-    function updateSceneMetrics() {
-      // Nothing sensible to measure while the container is collapsed.
-      if (!sceneEl.clientWidth) return
-
-      world.sceneWidth = sceneEl.clientWidth
-      world.width = Math.max(world.sceneWidth + 220, layout.startX + (experiences.length - 1) * layout.spacing + 260)
-      worldEl.style.width = `${world.width}px`
-      world.personX = Math.min(world.personX, world.width - 60)
-      if (skylineEl) {
-        // Skyline scrolls slower than the world (parallax), so it needs extra width to stay covered.
-        const maxCamera = Math.max(0, world.width - world.sceneWidth)
-        skylineEl.style.width = `${world.sceneWidth + maxCamera * 0.22 + 40}px`
-      }
-      updateTransforms()
-      updateActiveBuilding()
-    }
-
-    function updateTransforms() {
-      const maxCamera = Math.max(0, world.width - world.sceneWidth)
-      const targetCamera = world.personX - world.sceneWidth / 2 + 20
-      world.cameraX = Math.max(0, Math.min(maxCamera, targetCamera))
-      worldEl.style.transform = `translateX(${-world.cameraX}px)`
-      personEl.style.left = `${world.personX - world.cameraX}px`
-      personEl.style.transform = `translateY(${-world.personY}px) scaleX(${world.facing})`
-      if (skylineEl) skylineEl.style.transform = `translateX(${-world.cameraX * 0.22}px)`
-    }
-
-    function getDirection() {
-      const left = keyState.left || touchState.left
-      const right = keyState.right || touchState.right
-      if (left !== right) {
-        world.autoTarget = null
-        return left ? -1 : 1
-      }
-      if (world.autoTarget !== null) {
-        const dx = world.autoTarget - world.personX
-        if (Math.abs(dx) <= 6) {
-          world.autoTarget = null
-          return 0
-        }
-        return dx < 0 ? -1 : 1
-      }
-      return 0
-    }
-
-    function tick(timestamp) {
-      if (!world.lastTime) {
-        world.lastTime = timestamp
-      }
-
-      const delta = Math.min(32, timestamp - world.lastTime) / 1000
-      world.lastTime = timestamp
-
-      const direction = getDirection()
-      if (direction !== 0) {
-        world.personX += direction * world.speed * delta
-        world.personX = Math.max(40, Math.min(world.width - 54, world.personX))
-        world.facing = direction < 0 ? -1 : 1
-      }
-
-      const airborne = world.personY > 0 || world.velocityY > 0
-      if (airborne) {
-        world.velocityY -= world.gravity * delta
-        world.personY += world.velocityY * delta
-        if (world.personY <= 0) {
-          world.personY = 0
-          world.velocityY = 0
-        }
-      }
-
-      personEl.classList.toggle("walking", direction !== 0 && world.personY <= 0)
-      personEl.classList.toggle("airborne", world.personY > 0)
-
-      updateTransforms()
-      updateActiveBuilding()
-      rafId = window.requestAnimationFrame(tick)
-    }
-
-    function startLoop() {
-      if (rafId !== null) return
-      world.lastTime = 0
-      rafId = window.requestAnimationFrame(tick)
-    }
-
-    function stopLoop() {
-      if (rafId === null) return
-      window.cancelAnimationFrame(rafId)
-      rafId = null
-      keyState.left = false
-      keyState.right = false
-      touchState.left = false
-      touchState.right = false
-    }
-
-    function handleKeyChange(event, isPressed) {
-      // Only capture keys while the game loop is running (scene on screen).
-      if (rafId === null) return
-
-      const tagName = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : ""
-      if (tagName === "input" || tagName === "textarea") return
-
-      const key = event.key === " " ? "space" : event.key.toLowerCase()
-      if (key === "arrowleft" || key === "a") {
-        keyState.left = isPressed
-        event.preventDefault()
-      }
-
-      if (key === "arrowright" || key === "d") {
-        keyState.right = isPressed
-        event.preventDefault()
-      }
-
-      // Space and ArrowUp normally scroll the page, so they only jump
-      // while the scene itself is focused. W is safe to handle globally.
-      const sceneFocused = document.activeElement === sceneEl
-      if (key === "w" || ((key === "space" || key === "arrowup") && sceneFocused)) {
-        if (isPressed) jump()
-        event.preventDefault()
-      }
-    }
-
-    function bindHoldControl(button, direction) {
-      if (!button) return
-
-      const activate = () => {
-        touchState[direction] = true
-        button.classList.add("pressed")
-        sceneEl.focus({ preventScroll: true })
-      }
-
-      const deactivate = () => {
-        touchState[direction] = false
-        button.classList.remove("pressed")
-      }
-
-      button.addEventListener("pointerdown", activate)
-      button.addEventListener("pointerup", deactivate)
-      button.addEventListener("pointerleave", deactivate)
-      button.addEventListener("pointercancel", deactivate)
-      button.addEventListener("lostpointercapture", deactivate)
-    }
-
-    renderExperienceWorld()
-    setDetails(null)
-    updateHud()
-    updateSceneMetrics()
-    sceneEl.addEventListener("click", () => sceneEl.focus({ preventScroll: true }))
-    window.addEventListener("resize", updateSceneMetrics)
-    window.addEventListener("keydown", (event) => handleKeyChange(event, true))
-    window.addEventListener("keyup", (event) => handleKeyChange(event, false))
-    window.addEventListener("blur", () => {
-      keyState.left = false
-      keyState.right = false
-      touchState.left = false
-      touchState.right = false
-      if (moveLeftBtn) moveLeftBtn.classList.remove("pressed")
-      if (moveRightBtn) moveRightBtn.classList.remove("pressed")
-    })
-    bindHoldControl(moveLeftBtn, "left")
-    bindHoldControl(moveRightBtn, "right")
-    if (moveJumpBtn) {
-      moveJumpBtn.addEventListener("pointerdown", () => {
-        jump()
-        sceneEl.focus({ preventScroll: true })
-      })
-    }
-
-    // Run the game loop only while the scene is on screen.
-    if ("IntersectionObserver" in window) {
-      const loopObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => (entry.isIntersecting ? startLoop() : stopLoop()))
-        },
-        { threshold: 0.05 },
-      )
-      loopObserver.observe(sceneEl)
-    } else {
-      startLoop()
-    }
-
-    return { remeasure: updateSceneMetrics }
-  }
-
   // ---------------------- Screenshot lightbox ----------------------
   /**
    * Progressive enhancement: the thumbnails are plain links to the full-size
@@ -829,17 +369,40 @@
 
   // ---------------------- Experience: timeline / game switch ----------------------
   /**
-   * The timeline is the default view; the game swaps in for it. Without
+   * The timeline is the default view; the 3D career walk swaps in for it. The walk
+   * lives in game3d.js, which is fetched only when the reader first reaches for the
+   * button (hover, focus or press), so it costs the page load nothing. Without
    * scripting the switch stays hidden and only the timeline is shown.
    */
   const viewTimelineBtn = qs("#view-timeline")
   const viewGameBtn = qs("#view-game")
   const timelineView = qs("#experience-timeline")
   const gameView = qs("#experience-game")
+  const gameStatus = qs("#game-status")
   const experienceSection = qs("#experience")
+  const GAME_SRC = "game3d.js?v=20261208"
+
+  let gameScript = null
+  function loadGame() {
+    if (!gameScript) {
+      gameScript = new Promise((resolve, reject) => {
+        const tag = document.createElement("script")
+        tag.src = GAME_SRC
+        tag.async = true
+        tag.onload = () => (window.CareerGame3D ? resolve(window.CareerGame3D) : reject(new Error("game3d.js did not register")))
+        tag.onerror = () => {
+          tag.remove()
+          gameScript = null // let a later press try again
+          reject(new Error("game3d.js did not load"))
+        }
+        document.head.appendChild(tag)
+      })
+    }
+    return gameScript
+  }
 
   if (viewTimelineBtn && viewGameBtn && timelineView && gameView) {
-    let game = null
+    let game = null // a promise of the game's handle once it has been asked for
 
     const showView = (view) => {
       const playing = view === "game"
@@ -849,13 +412,28 @@
       viewGameBtn.setAttribute("aria-pressed", String(playing))
 
       if (!playing) return
-      // Build on first open, once the scene has a real width to measure.
+      // Build on first open, once the scene has a real size to measure.
       if (!game) {
-        game = initCareerGame() || {}
-      } else if (game.remeasure) {
-        game.remeasure()
+        if (gameStatus) {
+          gameStatus.textContent = "Loading the 3D scene..."
+          gameStatus.hidden = false
+        }
+        game = loadGame()
+          .then((mod) => mod.init({ experiences }))
+          .catch(() => {
+            if (gameStatus) gameStatus.textContent = "The 3D scene could not load. The timeline has every role."
+            game = null
+            return null
+          })
+      } else {
+        game.then((handle) => handle && handle.remeasure && handle.remeasure())
       }
     }
+
+    // Start fetching as soon as the reader shows interest; it only defines the game.
+    const warm = () => loadGame().catch(() => {})
+    viewGameBtn.addEventListener("pointerenter", warm, { once: true })
+    viewGameBtn.addEventListener("focus", warm, { once: true })
 
     viewTimelineBtn.addEventListener("click", () => showView("timeline"))
     viewGameBtn.addEventListener("click", () => showView("game"))

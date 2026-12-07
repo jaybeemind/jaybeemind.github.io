@@ -129,7 +129,7 @@
 
     <link
       rel="stylesheet"
-      href="styles.css?v=20261207"
+      href="styles.css?v=20261208"
     />
 
     <!-- Scripting enables reveals and the optional game. Motion starts on;
@@ -342,7 +342,7 @@
     <button class="view-switch-btn" id="view-timeline" type="button" aria-pressed="true" aria-controls="experience-timeline">Timeline</button>
     <button class="view-switch-btn" id="view-game" type="button" aria-pressed="false" aria-controls="experience-game"><span aria-hidden="true">▶</span> Play it</button>
    </div>
-   <p class="view-switch-note">Or walk it as a side-scroller, built with no libraries.</p>
+   <p class="view-switch-note">Or walk it in 3D, drawn in plain WebGL with no libraries. It loads only when you press play.</p>
   </div>
   <ol class="timeline" id="experience-timeline">
     <li class="timeline-item">
@@ -467,21 +467,20 @@
             hidden
           >
             <p class="experience-game-help">
-              Walk with <span class="keycap">←</span> / <span class="keycap">→</span> or
-              <span class="keycap">A</span> / <span class="keycap">D</span>, jump with
-              <span class="keycap">W</span> / <span class="keycap">Space</span>, or tap a station.
-              Visit every station, jump into the <strong>⚙</strong> blocks, and reach the gate to ship.
+              Click the scene, then walk with <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span>
+              or the arrow keys and jump with <span class="keycap">Space</span>. Or click the ground to walk there.
+              Visit every station from 2013 to now, pick up the <strong>⚙</strong> gears, then step onto the launch pad to ship.
             </p>
 
             <div class="experience-layout">
               <div class="experience-scene-panel">
+                <!-- game3d.js adds the canvas and the station signs on first open. -->
                 <div
                   class="experience-scene"
                   id="experience-scene"
                   tabindex="0"
-                  aria-label="Interactive career timeline scene"
+                  aria-label="3D career walk. W A S D or the arrow keys walk, Space jumps, Escape leaves."
                 >
-                  <div class="experience-skyline"></div>
                   <div
                     class="experience-hud"
                     id="experience-hud"
@@ -489,24 +488,9 @@
                   >
                     <span id="hud-progress">ROLES 0/6</span>
                     <span class="hud-sep">·</span>
-                    <span id="hud-coins">TASKS 0</span>
+                    <span id="hud-coins">GEARS 0/8</span>
                   </div>
-                  <div
-                    class="experience-world"
-                    id="experience-world"
-                  ></div>
-                  <div
-                    class="experience-person"
-                    id="experience-person"
-                    aria-hidden="true"
-                  >
-                    <span class="person-head"></span>
-                    <span class="person-body"></span>
-                    <span class="person-arm person-arm-left"></span>
-                    <span class="person-arm person-arm-right"></span>
-                    <span class="person-leg person-leg-left"></span>
-                    <span class="person-leg person-leg-right"></span>
-                  </div>
+                  <p class="game-status" id="game-status" role="status" hidden></p>
                 </div>
 
                 <div
@@ -517,7 +501,7 @@
                     class="control-btn"
                     id="move-left"
                     type="button"
-                    aria-label="Move left"
+                    aria-label="Walk back along the road"
                   >←</button>
                   <button
                     class="control-btn"
@@ -529,7 +513,7 @@
                     class="control-btn"
                     id="move-right"
                     type="button"
-                    aria-label="Move right"
+                    aria-label="Walk on along the road"
                   >→</button>
                 </div>
               </div>
@@ -542,16 +526,16 @@
                 <p class="experience-kicker">Current station</p>
                 <h3 class="experience-role">Walk to a station</h3>
                 <p class="experience-company">
-                  Move close to any station to inspect the role, dates, responsibilities, and stack.
+                  Each building is one role, from 2013 on the left to now on the right.
                 </p>
-                <p class="experience-dates">Latest roles are placed on the left.</p>
+                <p class="experience-dates">Walk up to a door to read it.</p>
                 <ul
                   class="experience-points"
                   id="experience-points"
                 >
-                  <li>Tip: hold the movement buttons on mobile for continuous walking.</li>
-                  <li>Keyboard: ← / → or A / D to walk, W or Space to jump.</li>
-                  <li>Tap any station to walk straight to it and log the role.</li>
+                  <li>Keyboard: click the scene, then W A S D or the arrow keys to walk and Space to jump.</li>
+                  <li>Mouse or touch: click the ground to walk there, or a sign to go to that role.</li>
+                  <li>Hold the ← and → buttons to follow the road.</li>
                 </ul>
                 <div
                   class="experience-stack"
@@ -639,6 +623,6 @@
 
  <dialog class="lightbox" id="lightbox" aria-label="Enlarged screenshot"><img class="lightbox-image" id="lightbox-image" alt=""><button class="lightbox-close" id="lightbox-close" type="button" aria-label="Close screenshot">&times;</button></dialog>
  <footer class="footer"><div class="section-container footer-container"><p>&copy; <span id="year">2026</span> John Berlyn Isip</p><a href="#hero">Back to top ↑</a></div></footer>
- <script src="script.js?v=20261207"></script>
+ <script src="script.js?v=20261208"></script>
  </body>
 </html>
