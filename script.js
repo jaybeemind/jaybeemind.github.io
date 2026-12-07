@@ -2955,7 +2955,7 @@ win ${window.innerWidth}x${window.innerHeight} stage ${stage.clientHeight} doc $
   const progressBar = qs(".scroll-progress")
   const hero = qs("#hero")
   const cases = Array.from(qsa(".case-stack .case"))
-  const featureShot = qs(".feature-shot .case-shot-link")
+  const featureShots = Array.from(qsa(".feature-shot .case-shot-link"))
   const timelineEl = qs("#experience-timeline")
   const timelineItems = Array.from(qsa("#experience-timeline .timeline-item"))
   const stackQuery = window.matchMedia("(min-width: 761px)")
@@ -2986,16 +2986,16 @@ win ${window.innerWidth}x${window.innerHeight} stage ${stage.clientHeight} doc $
       card.style.setProperty("--stack-dim", (1 - covered * 0.45).toFixed(4))
     })
 
-    // The ROOC screenshot tilts back and flattens as it reaches the middle of the screen.
-    if (featureShot) {
+    // Project screenshots tilt back and flatten as they reach the middle of the screen.
+    featureShots.forEach((shot) => {
       if (animate) {
-        const rect = featureShot.getBoundingClientRect()
+        const rect = shot.getBoundingClientRect()
         const offset = clamp((rect.top + rect.height / 2 - vh / 2) / (vh / 2), 0, 1)
-        featureShot.style.setProperty("--tilt", `${(offset * 16).toFixed(2)}deg`)
+        shot.style.setProperty("--tilt", `${(offset * 16).toFixed(2)}deg`)
       } else {
-        featureShot.style.removeProperty("--tilt")
+        shot.style.removeProperty("--tilt")
       }
-    }
+    })
 
     // Career rail fills toward the reading line; each role lights when the charge reaches it.
     if (timelineEl && !timelineEl.hidden) {

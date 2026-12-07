@@ -221,6 +221,10 @@ body[data-accent="blue"] .backdrop {--glow-color:#8db4ff;--glow-x:70%;--glow-y:2
 .case-shot-link {display:block;border-radius:14px;overflow:hidden;border:1px solid var(--color-border-strong);box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02);transform:rotateX(var(--tilt,0deg)) rotateY(calc(var(--tilt,0deg) * -.6)) scale(calc(1 - var(--tilt,0deg) / 240deg));transform-origin:50% 100%;transition:box-shadow .4s;}
 .case-shot-link:hover {box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 2px var(--color-accent);}
 .case-shot figcaption {margin-top:12px;font-family:var(--font-mono);font-size:.75rem;color:var(--color-text-muted);text-align:right;}
+.feature-phones {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,18px);align-items:start;}
+.feature-phones .case-shot-link {border-radius:clamp(12px,1.8vw,20px);}
+.feature-phones .case-shot-link:nth-of-type(2) {margin-top:clamp(16px,3vw,36px);}
+.feature-phones figcaption {grid-column:1/-1;}
 
 /* Career timeline: the rail fills as you scroll; each role lights up when the charge reaches it. */
 .view-switch-wrap {display:none;}
